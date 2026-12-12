@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Enable Access — تمكين الوصول</title>
+  <style>
+    :root { --bg:#fff; --surface:#f8fafc; --text:#0f172a; --muted:#334155; --primary:#0052cc; --primary-text:#fff; --border:#cbd5e1; --focus:#d97706; --font-scale:1; }
+    body.high-contrast { --bg:#000; --surface:#111827; --text:#fff; --muted:#e2e8f0; --primary:#ffd400; --primary-text:#000; --border:#fff; --focus:#38bdf8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Cairo", "Inter", sans-serif; background:var(--bg); color:var(--text); font-size:calc(18px * var(--font-scale)); line-height:1.65; }
+    :focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+    .a11y-bar { background:var(--surface); border-bottom:2px solid var(--border); padding:10px 16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+    .btn-group { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    button { font-size:1rem; font-weight:700; padding:10px 16px; border-radius:8px; border:2px solid var(--primary); background:var(--bg); color:var(--text); cursor:pointer; }
+    button.primary { background:var(--primary); color:var(--primary-text); }
+    main { max-width:920px; margin:24px auto; padding:0 16px 48px; }
+    .tabs { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
+    .tab[aria-selected="true"] { background:var(--primary); color:var(--primary-text); }
+    .card { background:var(--surface); border:2px solid var(--border); border-radius:12px; padding:20px; }
+    label { display:block; font-weight:700; margin:14px 0 6px; }
+    textarea, select, input[type="file"], input[type="range"] { width:100%; padding:12px; font-size:1rem; border-radius:8px; border:2px solid var(--border); background:var(--bg); color:var(--text); }
+    .output { margin-top:18px; padding:16px; border-radius:8px; border:2px dashed var(--border); background:var(--bg); white-space:pre-wrap; min-height:90px; }
+    #sign-canvas { width:100%; height:300px; background:#0f172a; border-radius:10px; display:block; }
+    .sr-status { margin-top:10px; font-weight:600; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="a11y-bar" role="region" aria-label="Accessibility and Language Controls">
+    <div class="btn-group">
+      <button type="button" onclick="setLang('ar')">العربية</button>
+      <button type="button" onclick="setLang('en')">English</button>
+      <button type="button" onclick="setLang('fr')">Français</button>
+    </div>
+    <div class="btn-group">
+      <button type="button" onclick="scaleFont(0.1)">A+</button>
+      <button type="button" onclick="scaleFont(-0.1)">A-</button>
+      <button type="button" onclick="document.body.classList.toggle('high-contrast')">High Contrast</button>
+    </div>
+  </div>
+  <main>
+    <h1>Enable Access — خدمات الإتاحة الرقمية المجانية</h1>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" onclick="showTab('braille', this)">Braille</button>
+      <button class="tab" role="tab" aria-selected="false" onclick="showTab('audio', this)">Audio Books</button>
+      <button class="tab" role="tab" aria-selected="false" onclick="showTab('sign', this)">Sign Language 3D</button>
+    </div>
+    <section class="card">
+      <label for="lang-select">Content Language / لغة المحتوى</label>
+      <select id="lang-select"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option></select>
+      <label for="file-input">Upload Document (PDF, DOCX, TXT) / رفع مستند</label>
+      <input id="file-input" type="file" accept=".pdf,.docx,.txt" />
+      <label for="text-input">Or Paste Text / أو اكتب النص مباشرة</label>
+      <textarea id="text-input" rows="5" placeholder="اكتب أو الصق النص هنا..."></textarea>
+      <div id="panel-braille" style="margin-top:16px;">
+        <button class="primary" type="button" onclick="runBraille()">تحويل إلى برايل / Convert to Braille</button>
+        <button type="button" onclick="downloadBraille()">تنزيل ملف برايل (.brf)</button>
+        <div id="braille-out" class="output" aria-live="polite"></div>
+      </div>
+      <div id="panel-audio" hidden style="margin-top:16px;">
+        <label for="rate-input">Reading Speed / سرعة القراءة (<span id="rate-val">1.0</span>x)</label>
+        <input id="rate-input" type="range" min="0.6" max="1.6" step="0.1" value="1.0" oninput="document.getElementById('rate-val').textContent=this.value" />
+        <button class="primary" type="button" onclick="runAudio()">إنشاء الكتاب الصوتي / Generate Audio</button>
+        <div style="margin-top:14px;"><audio id="audio-player" controls style="width:100%;"></audio></div>
+      </div>
+      <div id="panel-sign" hidden style="margin-top:16px;">
+        <label for="sign-lang-select">Sign Language Market / لغة الإشارة</label>
+        <select id="sign-lang-select"><option value="esl">Egyptian Sign Language (ESL)</option><option value="asl">American Sign Language (ASL)</option><option value="lsf">French Sign Language (LSF)</option></select>
+        <button class="primary" type="button" onclick="runSign()">عرض بلغة الإشارة / Play Sign</button>
+        <div style="margin-top:14px;"><canvas id="sign-canvas" aria-label="Sign Language Viewer"></canvas><div id="sign-caption" class="output" aria-live="polite"></div></div>
+      </div>
+      <p id="status" class="sr-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <script>
+    let fontScale = 1.0;
+    function scaleFont(d) { fontScale = Math.max(0.85, Math.min(1.6, fontScale + d)); document.documentElement.style.setProperty('--font-scale', fontScale); }
+    function setLang(l) { document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'; document.getElementById('lang-select').value = l; }
+    function showTab(n, b) { ['braille','audio','sign'].forEach(p => document.getElementById('panel-'+p).hidden = (p !== n)); document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected','false')); b.setAttribute('aria-selected','true'); }
+    function buildFD() { const fd = new FormData(), f = document.getElementById('file-input').files[0], t = document.getElementById('text-input').value; fd.append('lang', document.getElementById('lang-select').value); if (f) fd.append('file', f); if (t) fd.append('text', t); return fd; }
+    function setStatus(m) { document.getElementById('status').textContent = m; }
+    async function runBraille() { setStatus('Processing Braille...'); const r = await fetch('/api/braille',{method:'POST',body:buildFD()}); const d = await r.json(); if(!r.ok){setStatus(d.detail||'Error');return;} document.getElementById('braille-out').textContent = d.braille; setStatus('Done.'); }
+    async function downloadBraille() { const r = await fetch('/api/braille/download',{method:'POST',body:buildFD()}); if(!r.ok){setStatus('Download failed.');return;} const b = await r.blob(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'enable-access.brf'; a.click(); }
+    async function runAudio() { setStatus('Generating audio...'); const fd = buildFD(); fd.append('rate', document.getElementById('rate-input').value); const r = await fetch('/api/audio',{method:'POST',body:fd}); if(!r.ok){const e=await r.json().catch(()=>({})); setStatus(e.detail||'TTS not configured yet.'); return;} const b = await r.blob(), p = document.getElementById('audio-player'); p.src = URL.createObjectURL(b); p.play(); setStatus('Audio ready.'); }
+    async function runSign() { setStatus('Preparing sign sequence...'); const fd = buildFD(); fd.append('sign_lang', document.getElementById('sign-lang-select').value); const r = await fetch('/api/sign/prepare',{method:'POST',body:fd}); const d = await r.json(); if(!r.ok){setStatus(d.detail||'Error');return;} const c = document.getElementById('sign-canvas'), ctx = c.getContext('2d'), cap = document.getElementById('sign-caption'); c.width=c.clientWidth; c.height=c.clientHeight; let i=0; (function step(){ if(i>=d.sequence.length)return; const it=d.sequence[i++]; ctx.fillStyle='#0f172a'; ctx.fillRect(0,0,c.width,c.height); ctx.fillStyle='#38bdf8'; ctx.font='bold 24px sans-serif'; ctx.textAlign='center'; const lbl=it.type==='sign'?`${it.word} → [${it.gesture}]`:`${it.word} → Fingerspell: ${it.letters.join(' - ')}`; ctx.fillText(lbl,c.width/2,c.height/2); cap.textContent=lbl; setTimeout(step,900); })(); setStatus('Playing sign sequence.'); }
+  </script>
+</body>
+</html>
